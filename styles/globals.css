@@ -1,0 +1,387 @@
+@import "tailwindcss";
+@import "./fx.css";
+@import "./fx-home.css";
+@import "./fx-pages.css";
+@import "./fx-forms.css";
+@import "./fx-dashboard.css";
+
+@theme {
+  /* One accent only: --color-accent-tone. --color-accent is the filled button. */
+  --color-page-bg: oklch(0.165 0.008 60);
+  --color-surface: oklch(0.195 0.009 60);
+  --color-surface-hover: oklch(0.225 0.010 60);
+  --color-fg: oklch(0.93 0.012 80);
+  --color-fg-muted: oklch(0.93 0.012 80 / 0.68);
+  --color-fg-dim: oklch(0.93 0.012 80 / 0.52);
+  --color-fg-faint: oklch(0.93 0.012 80 / 0.36);
+  --color-border: oklch(0.93 0.012 80 / 0.09);
+  --color-border-strong: oklch(0.93 0.012 80 / 0.16);
+  --color-border-hover: oklch(0.93 0.012 80 / 0.26);
+  --color-border-cell: oklch(0.93 0.012 80 / 0.12);
+  --color-accent: oklch(0.93 0.012 80);
+  --color-accent-fg: oklch(0.165 0.008 60);
+  --color-accent-tone: oklch(0.77 0.095 58);
+  --color-error: oklch(0.66 0.18 25);
+
+  /* Fonts come from next/font, see app/layout.tsx. */
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --radius-sm: 5px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* Container */
+  --container-max: 72rem;
+}
+
+/* Button, input and chip corner. */
+@utility rounded-btn {
+  border-radius: 8px;
+}
+
+@utility bg-grid {
+  background-image: radial-gradient(circle, oklch(1 0 0 / 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+[data-theme="light"] .bg-grid {
+  background-image: radial-gradient(circle, oklch(0 0 0 / 0.04) 1px, transparent 1px);
+}
+
+@utility bg-grid-fine {
+  background-image: radial-gradient(circle, oklch(1 0 0 / 0.02) 0.75px, transparent 0.75px);
+  background-size: 16px 16px;
+}
+
+[data-theme="light"] .bg-grid-fine {
+  background-image: radial-gradient(circle, oklch(0 0 0 / 0.03) 0.75px, transparent 0.75px);
+}
+
+@utility accent-line {
+  background: var(--color-border-cell);
+  height: 1px;
+}
+
+@utility accent-line-vertical {
+  background: var(--color-border-cell);
+  width: 1px;
+}
+
+@utility text-glow {
+  text-shadow: 0 0 40px oklch(1 0 0 / 0.15);
+}
+
+[data-theme="light"] .text-glow {
+  text-shadow: none;
+}
+
+[data-theme="light"] .hero-vignette {
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 0%, rgba(255,255,255,0.6) 100%) !important;
+}
+
+[data-theme="light"] .scroll-hint-line {
+  background: oklch(0 0 0 / 0.15) !important;
+}
+
+@utility section-fade-dark {
+  background: var(--color-border-cell);
+  height: 1px;
+}
+
+@utility section-fade-light {
+  background: var(--color-border-cell);
+  height: 1px;
+}
+
+@utility bg-section-alt {
+  background-color: var(--color-surface);
+}
+
+@utility bg-section-glow {
+  background-color: color-mix(in oklch, var(--color-surface) 60%, var(--color-page-bg));
+}
+
+
+/* --- Light mode --- */
+[data-theme="light"] {
+  --color-page-bg: oklch(0.965 0.008 75);
+  --color-surface: oklch(0.94 0.010 75);
+  --color-surface-hover: oklch(0.915 0.012 75);
+  --color-fg: oklch(0.25 0.015 55);
+  --color-fg-muted: oklch(0.25 0.015 55 / 0.74);
+  --color-fg-dim: oklch(0.25 0.015 55 / 0.62);
+  --color-fg-faint: oklch(0.25 0.015 55 / 0.46);
+  --color-border: oklch(0.25 0.015 55 / 0.12);
+  --color-border-strong: oklch(0.25 0.015 55 / 0.22);
+  --color-border-hover: oklch(0.25 0.015 55 / 0.32);
+  --color-border-cell: oklch(0.25 0.015 55 / 0.14);
+  --color-accent: oklch(0.25 0.015 55);
+  --color-accent-fg: oklch(0.965 0.008 75);
+  --color-accent-tone: oklch(0.50 0.105 50);
+  --color-error: oklch(0.50 0.19 25);
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip; /* off-screen decoration must not widen the page */
+  background-color: var(--color-page-bg);
+  /* rem root stays at the browser default (16px) so every Tailwind rem-based
+     utility keeps its calibrated scale — we set the body register on <body>. */
+}
+
+body {
+  background-color: var(--color-page-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  /* Body register: 18px / 1.65.
+     Absolute px (not rem) so it does NOT shift the rem root above. */
+  font-size: 18px;
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Display headings — Newsreader, weight 400, NORMAL (not italic).
+   The serif + negative tracking carry the weight; never bold, never italic.
+   Opt-out: add `.font-sans` to a heading to keep it sans. */
+h1:not(.font-sans),
+h2:not(.font-sans),
+h3:not(.font-sans),
+.font-display {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.014em;
+  line-height: 1.08;
+}
+
+/* The tight 1.08 belongs ONLY to the big hero / section registers (h1, h2,
+   .type-h1, .type-h2). A small 2–3 line h3 card title reads cramped at that
+   leading, so the smaller heading element gets noticeably more air — enough
+   that a wrapped two- or three-line card title breathes. The opt-in .type-h3
+   utility matches this value exactly. */
+h3:not(.font-sans) {
+  line-height: 1.32;
+}
+
+/* Type-scale utilities. */
+/* Hero h1 — the largest, most confident register on near-empty pages.
+   Newsreader 400, ~80px on desktop. Tight tracking + leading + text-wrap
+   balance so the long Hungarian titles never break into ragged orphans.
+   This is the true hero scale; .type-h2 below is the section-title register. */
+.type-h1 {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(3.2rem, 7vw, 5.6rem);
+  letter-spacing: -0.022em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.type-h2 {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(2rem, 3.8vw, 2.75rem);
+  letter-spacing: -0.014em;
+  line-height: 1.07;
+  text-wrap: balance;
+}
+.type-body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1.125rem; /* 18px main paragraphs */
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+/* Card / sub-heading — Newsreader 400, sentence case, never bold.
+   Smaller register than .type-h2; used for card and list-item titles so the
+   whole page speaks one editorial voice. */
+.type-h3 {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(1.5rem, 1.9vw, 1.8rem);
+  letter-spacing: -0.01em;
+  /* Looser than the hero leading: a 2–3 line card/list title needs air.
+     Matches the global h3 rule so card titles never read cramped. */
+  line-height: 1.32;
+}
+
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Default border colour. Lives in the base layer so Tailwind's border-colour
+   utilities (border-border-strong, border-accent-tone, hover:border-…) win —
+   unlayered, this rule silently overrode every one of them. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+}
+
+::selection {
+  background: oklch(1 0 0 / 0.2);
+  color: oklch(1 0 0);
+}
+
+[data-theme="light"] ::selection {
+  background: oklch(0 0 0 / 0.15);
+  color: oklch(0 0 0);
+}
+
+/* Scroll hint — static line only (motion policy: nothing loops on its own
+   except the hero canvas). The keyframe is intentionally removed; the class
+   stays a no-op so existing markup keeps working. */
+.animate-scroll-hint {
+  animation: none;
+}
+
+@keyframes navbar-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-navbar-in {
+  animation: navbar-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+
+/* Card hover and selected state: a thin accent bar and a light tint, no movement. */
+.card-veil { position: relative; overflow: hidden; }
+.card-veil::after {
+  content: ""; position: absolute; inset: 0;
+  border-bottom: 2px solid var(--color-accent-tone);
+  background: color-mix(in oklch, var(--color-accent-tone) 6%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.card-veil:hover::after,
+.card-veil[data-selected="true"]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .card-veil::after { transition: none; } }
+
+/* === Hero entrance, buttons and navigation ================================ */
+
+/* ── Hero entrance: subhead / CTA / micro-copy arrive as living matter ──
+   (the headline words animate via framer-motion in <KineticHeadline />).   */
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.5em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+.hero-reveal {
+  opacity: 0;
+  animation: heroReveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+/* ── Premium button refinements (shared site-wide) ──
+   Primary: a barely-there inner highlight + tactile press. Secondary: a
+   accent edge wash on hover. Easing is the brand cubic-bezier, never linear. */
+.btn-premium {
+  /* Buttons never move — only colour, border and the inner
+     highlight respond. No transform on hover or :active. */
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-premium-primary {
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.16);
+}
+.btn-premium-primary:hover {
+  /* No drop shadow (depth comes from border + elevation, not glow).
+     The filled primary signals hover with a brighter accent + a slightly
+     deeper inner top highlight — a bevel, never a cast shadow, never movement. */
+  filter: brightness(1.06);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.22);
+}
+[data-theme="light"] .btn-premium-primary {
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.08);
+}
+[data-theme="light"] .btn-premium-primary:hover {
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.1);
+}
+.btn-premium-secondary:hover {
+  border-color: var(--color-accent-tone);
+  color: var(--color-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-accent-tone) 25%, transparent);
+}
+.btn-premium-secondary:active {
+  /* tactile feedback without movement — a momentary deeper surface */
+  background-color: var(--color-surface-hover);
+}
+
+/* ── Card hover: calm, no movement ── */
+.card-lift {
+  transition:
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card-lift:hover {
+  border-color: var(--color-border-hover);
+}
+
+/* ── Nav link underline: a confident accent wipe on hover/focus ── */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  height: 1px;
+  width: 100%;
+  background: var(--color-accent-tone);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* ── Reduced motion: calm static fallback for everything above ── */
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal {
+    opacity: 1;
+    animation: none;
+    filter: none;
+    transform: none;
+  }
+  .animate-fade-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .nav-link::after {
+    transition: none;
+  }
+}

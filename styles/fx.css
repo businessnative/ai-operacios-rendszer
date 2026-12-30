@@ -1,0 +1,492 @@
+/* ==========================================================================
+   FX KIT — shared motion + interaction layer
+   Everything resolves through the theme tokens,
+   so it works in data-theme=dark|light. One accent only (--color-accent-tone).
+   Rules: transform/opacity only, brand easing, reveal once, reduced-motion safe.
+   ========================================================================== */
+
+@property --fx-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --fx-accent-soft: color-mix(in oklch, var(--color-accent-tone) 12%, transparent);
+  --fx-accent-line: color-mix(in oklch, var(--color-accent-tone) 55%, transparent);
+}
+
+/* Positioning defaults live in the components layer so a Tailwind position
+   utility (absolute / sticky / fixed) on the same element still wins. */
+@layer components {
+  .fx-spot,
+  .fx-beam,
+  .fx-live,
+  .fx-trace,
+  .btn-premium {
+    position: relative;
+  }
+}
+
+/* Anchors land below the sticky navbar; the scrollbar matches the surface. */
+html {
+  /* non-static so framer's scroll-offset maths has a positioned container */
+  position: relative;
+  scroll-padding-top: 6.5rem;
+  scrollbar-color: var(--color-border-hover) transparent;
+}
+
+/* ── 1. Scroll reveals ──────────────────────────────────────────────────────
+   Markup:  <div data-fx="up">…</div>      (up | fade | blur | scale | left |
+            right | line | clip | words)
+   FxRoot adds [data-in] when the element scrolls into view (elements entering
+   together are staggered automatically) and [data-done] once it has settled,
+   so the element's own hover transitions work again afterwards.
+   Hidden states only apply under html.fx (set by an inline head script), so
+   content is never invisible without JS. */
+html.fx [data-fx]:not([data-done]) {
+  transition:
+    opacity 0.8s var(--fx-ease),
+    transform 0.9s var(--fx-ease),
+    filter 0.9s var(--fx-ease),
+    clip-path 1s var(--fx-ease);
+  transition-delay: var(--fx-d, 0ms);
+}
+html.fx [data-fx]:not([data-in]) {
+  opacity: 0;
+}
+html.fx [data-fx="up"]:not([data-in]) {
+  transform: translate3d(0, 24px, 0);
+}
+html.fx [data-fx="blur"]:not([data-in]) {
+  transform: translate3d(0, 16px, 0);
+  filter: blur(10px);
+}
+html.fx [data-fx="scale"]:not([data-in]) {
+  transform: scale(0.96);
+}
+html.fx [data-fx="left"]:not([data-in]) {
+  transform: translate3d(-32px, 0, 0);
+}
+html.fx [data-fx="right"]:not([data-in]) {
+  transform: translate3d(32px, 0, 0);
+}
+html.fx [data-fx="line"] {
+  transform-origin: left center;
+}
+html.fx [data-fx="line"]:not([data-in]) {
+  opacity: 1;
+  transform: scaleX(0);
+}
+html.fx [data-fx="clip"]:not([data-in]) {
+  opacity: 1;
+  clip-path: inset(0 0 100% 0);
+}
+html.fx [data-fx="clip"][data-in] {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Word-by-word headline reveal — spans come from fxWords() (components/fx/words). */
+html.fx [data-fx="words"]:not([data-in]) {
+  opacity: 1;
+}
+.fx-w {
+  display: inline-block;
+}
+html.fx [data-fx="words"]:not([data-done]) .fx-w {
+  transition:
+    opacity 0.7s var(--fx-ease),
+    transform 0.85s var(--fx-ease),
+    filter 0.85s var(--fx-ease);
+  transition-delay: calc(var(--fx-d, 0ms) + var(--i, 0) * 55ms);
+}
+html.fx [data-fx="words"]:not([data-in]) .fx-w {
+  opacity: 0;
+  transform: translate3d(0, 0.45em, 0);
+  filter: blur(6px);
+}
+
+/* ── 2. Cursor light on surfaces ────────────────────────────────────────────
+   .fx-spot  — only the element's 1px EDGE catches a short stretch of light
+               next to the pointer. Nothing is lit inside the card and the
+               page has no cursor glow.
+               FxRoot feeds --mx/--my (px, element-relative), --fx-near and
+               --fx-in (0..1).
+   Uses ::before — do not combine with another ::before effect (.fx-beam). */
+.fx-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: radial-gradient(
+    var(--fx-edge-r, 150px) circle at var(--mx, -999px) var(--my, -999px),
+    color-mix(in oklch, var(--color-accent-tone) 70%, transparent),
+    transparent 72%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(var(--fx-near, 0) * 0.75);
+}
+
+/* Travelling light along a border — reserve for ONE featured element per view
+   (e.g. the recommended package). Uses ::before. */
+.fx-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--fx-angle),
+    transparent 0 74%,
+    var(--color-accent-tone) 90%,
+    transparent 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: fx-rotate 7s linear infinite;
+}
+@keyframes fx-rotate {
+  to {
+    --fx-angle: 360deg;
+  }
+}
+
+/* ── 3. Page chrome: progress line, film grain ─────────────── */
+.fx-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  height: 2px;
+  transform: scaleX(var(--fx-p, 0));
+  transform-origin: left center;
+  background: var(--color-accent-tone);
+  box-shadow: 0 0 12px 0 color-mix(in oklch, var(--color-accent-tone) 60%, transparent);
+  pointer-events: none;
+}
+.fx-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 149;
+  pointer-events: none;
+  /* Plain low-opacity noise on its own layer — no blend mode, so it costs
+     nothing on scroll. */
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Atmosphere — two slow accent clouds for hero / CTA backdrops. Glow, not a
+   decorative gradient: one hue, heavy blur, low opacity. */
+.fx-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fx-aurora::before,
+.fx-aurora::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-accent-tone);
+  filter: blur(120px);
+  opacity: 0.13;
+  will-change: transform;
+}
+.fx-aurora::before {
+  width: 46vw;
+  height: 30vw;
+  left: 8%;
+  top: 12%;
+  animation: fx-drift-a 26s ease-in-out infinite alternate;
+}
+.fx-aurora::after {
+  width: 38vw;
+  height: 26vw;
+  right: 6%;
+  bottom: 4%;
+  opacity: 0.09;
+  animation: fx-drift-b 32s ease-in-out infinite alternate;
+}
+[data-theme="light"] .fx-aurora::before {
+  opacity: 0.16;
+}
+[data-theme="light"] .fx-aurora::after {
+  opacity: 0.12;
+}
+@keyframes fx-drift-a {
+  from {
+    transform: translate3d(-6%, -4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(14%, 10%, 0) scale(1.15);
+  }
+}
+@keyframes fx-drift-b {
+  from {
+    transform: translate3d(6%, 6%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-12%, -8%, 0) scale(0.95);
+  }
+}
+
+/* ── 4. Micro-interactions ──────────────────────────────────────────────── */
+
+/* Primary button: an accent glint sweeps across on hover; every button gives a
+   tactile press. */
+.btn-premium:active {
+  transform: scale(0.985);
+}
+.btn-premium-primary {
+  overflow: hidden;
+}
+.btn-premium-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    color-mix(in oklch, var(--color-accent-tone) 70%, transparent) 50%,
+    transparent 68%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.75s var(--fx-ease);
+  pointer-events: none;
+}
+.btn-premium-primary:hover::after {
+  transform: translateX(130%);
+}
+
+/* Arrow nudge — put .fx-arrow on an icon inside a .group (or any hovered parent). */
+.fx-arrow {
+  transition: transform 0.3s var(--fx-ease);
+}
+.group:hover .fx-arrow,
+a:hover > .fx-arrow,
+button:hover > .fx-arrow {
+  transform: translate(3px, -3px);
+}
+.fx-arrow-x {
+  transition: transform 0.3s var(--fx-ease);
+}
+.group:hover .fx-arrow-x,
+a:hover > .fx-arrow-x,
+button:hover > .fx-arrow-x {
+  transform: translateX(4px);
+}
+
+/* Inline text link — the underline draws in from the left. */
+.fx-link {
+  background-image: linear-gradient(var(--color-accent-tone), var(--color-accent-tone));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition:
+    background-size 0.4s var(--fx-ease),
+    color 0.3s ease;
+}
+.fx-link:hover,
+.fx-link:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Live status dot — a ring breathes out of it. Meaningful loops only. */
+.fx-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: fx-ping 2.4s var(--fx-ease) infinite;
+}
+@keyframes fx-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+
+/* Typing caret. */
+.fx-caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 0.15em;
+  vertical-align: -0.12em;
+  background: var(--color-accent-tone);
+  animation: fx-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes fx-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Marquee — <div class="fx-marquee"><div class="fx-marquee-track">A…A</div></div>
+   (render the list twice). Pauses on hover. */
+.fx-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+.fx-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: fx-marquee var(--fx-marquee-dur, 38s) linear infinite;
+}
+.fx-marquee:hover .fx-marquee-track {
+  animation-play-state: paused;
+}
+@keyframes fx-marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* A dot that travels down a 1px rule (scroll hint) or along a connector. */
+.fx-trace {
+  overflow: hidden;
+}
+.fx-trace::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40%;
+  background: var(--color-accent-tone);
+  animation: fx-trace-y 2.2s var(--fx-ease) infinite;
+}
+@keyframes fx-trace-y {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(260%);
+  }
+}
+
+/* Nav: current page keeps its underline. */
+.nav-link[aria-current="page"] {
+  color: var(--color-fg);
+}
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Footer wordmark — outlined serif that fills with light under the cursor. */
+.fx-wordmark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-border-hover);
+  background-image: radial-gradient(
+    420px circle at var(--mx, -999px) var(--my, -999px),
+    var(--color-accent-tone),
+    transparent 70%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  user-select: none;
+}
+
+/* Focus ring that draws in (forms). */
+.fx-field {
+  transition:
+    border-color 0.3s var(--fx-ease),
+    box-shadow 0.3s var(--fx-ease),
+    background-color 0.3s var(--fx-ease);
+}
+.fx-field:focus,
+.fx-field:focus-visible {
+  outline: none;
+  border-color: var(--color-accent-tone);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-tone) 18%, transparent);
+}
+
+/* SVG stroke draw — set pathLength="1" on the path; draws when [data-in]. */
+html.fx [data-fx] .fx-draw,
+html.fx .fx-draw[data-fx] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.2s var(--fx-ease) var(--fx-d, 0ms);
+}
+html.fx [data-fx][data-in] .fx-draw,
+html.fx .fx-draw[data-fx][data-in] {
+  stroke-dashoffset: 0;
+}
+
+/* Theme switch — the new theme opens from the toggle like an iris. The clip
+   animation itself is started from ThemeToggle (View Transitions API). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* ── 5. Reduced motion — everything settles instantly ───────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html.fx [data-fx],
+  html.fx [data-fx] .fx-w {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  html.fx .fx-draw {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .fx-beam::before,
+  .fx-aurora::before,
+  .fx-aurora::after,
+  .fx-live::after,
+  .fx-caret::after,
+  .fx-marquee-track,
+  .fx-trace::after {
+    animation: none !important;
+  }
+  .btn-premium:active {
+    transform: none;
+  }
+  .btn-premium-primary::after {
+    display: none;
+  }
+}

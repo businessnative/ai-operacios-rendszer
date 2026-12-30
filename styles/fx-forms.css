@@ -1,0 +1,688 @@
+/* ==========================================================================
+   FX — forms + auth (contact, questionnaire, onboarding, sign-in flows).
+   Shared primitives live in fx.css. Everything here is
+   used by components/forms/* and components/auth/*. Tokens only, one accent,
+   transform / opacity / stroke only, reduced-motion safe (block at the end).
+
+   Prefixes:  ff-  field      fo-  option card / chip      fp-  progress rail
+              fs-  submit     fr-  review / summary        fa-  auth
+   ========================================================================== */
+
+/* ── 1. Field — one language for every input ────────────────────────────────
+   Markup (components/forms/field.tsx):
+     .ff[data-float][data-state][data-multiline]
+       .ff-top   > label.ff-label  (+ optional slot on the right)
+       .ff-control > .ff-input.fx-field  + .ff-rule-clip > .ff-rule  + .ff-adorn
+       message row (framer)
+   The label is a real <label> that always lives in the flow ABOVE the field,
+   so long Hungarian questions wrap naturally. While the field is empty and
+   not focused it is translated down INTO the field (it stands in for the
+   placeholder); on focus / fill it settles back above. Pure CSS (:has +
+   :placeholder-shown), so browser autofill and no-JS both resolve correctly.
+   Without :has() support the label simply stays above. */
+.ff {
+  --ff-h: 3.25rem;
+  --ff-gap: 0.5rem;
+  --ff-pad-x: 1rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.ff[data-dense] {
+  --ff-h: 3rem;
+  --ff-gap: 0.4rem;
+}
+.ff-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: var(--ff-gap);
+}
+.ff-label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: calc(100% - 2.75rem);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-fg-dim);
+  transform-origin: left center;
+  transition:
+    transform 0.38s var(--fx-ease),
+    color 0.3s var(--fx-ease);
+}
+.ff[data-dense] .ff-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+}
+.ff[data-adorned] .ff-label {
+  max-width: calc(100% - 5.25rem);
+}
+.ff:focus-within .ff-label {
+  color: var(--color-fg);
+}
+.ff-req {
+  margin-left: 0.25rem;
+  color: var(--color-fg-dim);
+}
+
+/* Resting state: the label sits inside the empty field. */
+.ff[data-float]:has(.ff-input:placeholder-shown:not(:focus)) .ff-label {
+  color: var(--color-fg-muted);
+  cursor: text;
+  transform: translate3d(
+    calc(var(--ff-pad-x) + 1px),
+    calc(50% + var(--ff-gap) + var(--ff-h) / 2),
+    0
+  );
+}
+.ff[data-float][data-multiline]:has(.ff-input:placeholder-shown:not(:focus)) .ff-label {
+  transform: translate3d(
+    calc(var(--ff-pad-x) + 1px),
+    calc(100% + var(--ff-gap) + 0.95rem),
+    0
+  );
+}
+
+.ff-control {
+  position: relative;
+}
+.ff-input {
+  display: block;
+  width: 100%;
+  height: var(--ff-h);
+  padding: 0 var(--ff-pad-x);
+  border: 1px solid var(--color-border-strong);
+  @apply rounded-btn;
+  background: transparent;
+  color: var(--color-fg);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ff[data-dense] .ff-input {
+  font-size: 14px;
+}
+textarea.ff-input {
+  height: auto;
+  min-height: 7.5rem;
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  line-height: 1.6;
+  resize: none;
+}
+.ff[data-dense] textarea.ff-input {
+  min-height: 6rem;
+}
+select.ff-input {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 2.5rem;
+}
+select.ff-input > option {
+  background: var(--color-page-bg);
+  color: var(--color-fg);
+}
+.ff[data-adorn="1"] .ff-input {
+  padding-right: 2.75rem;
+}
+.ff[data-adorn="2"] .ff-input {
+  padding-right: 5rem;
+}
+.ff-input:hover:not(:focus) {
+  border-color: var(--color-border-hover);
+}
+.ff-input::placeholder {
+  color: var(--color-fg-faint);
+  opacity: 1;
+  transition: color 0.3s var(--fx-ease);
+}
+/* The example text only shows once the label has moved out of the way. */
+.ff[data-float] .ff-input:not(:focus)::placeholder {
+  color: transparent;
+}
+
+/* Rule under the field — draws in on focus, stays (quieter) once the field
+   holds a value, turns to the error colour when the value is rejected. */
+.ff-rule-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  @apply rounded-btn;
+  pointer-events: none;
+}
+.ff-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-accent-tone);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0.55;
+  transition:
+    transform 0.55s var(--fx-ease),
+    opacity 0.3s var(--fx-ease),
+    background-color 0.3s var(--fx-ease);
+}
+.ff[data-filled] .ff-rule {
+  transform: scaleX(1);
+}
+.ff:focus-within .ff-rule {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Right-hand adornments: password toggle + the drawn check. */
+.ff-adorn {
+  position: absolute;
+  top: 0;
+  right: 0.6rem;
+  height: var(--ff-h);
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  pointer-events: none;
+}
+.ff-adorn > * {
+  pointer-events: auto;
+}
+.ff-check {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0.25rem;
+  color: var(--color-accent-tone);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s var(--fx-ease);
+}
+.ff-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.2s var(--fx-ease);
+}
+.ff[data-state="valid"] .ff-check {
+  opacity: 1;
+}
+.ff[data-state="valid"] .ff-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.5s var(--fx-ease) 0.08s;
+}
+
+/* Error state — colour + icon + text; the nudge only underlines the moment. */
+.ff[data-state="invalid"] .ff-input {
+  border-color: var(--color-error);
+}
+.ff[data-state="invalid"] .ff-input:focus,
+.ff[data-state="invalid"] .ff-input:focus-visible {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-error) 20%, transparent);
+}
+.ff[data-state="invalid"] .ff-rule {
+  background: var(--color-error);
+  transform: scaleX(1);
+  opacity: 1;
+}
+.ff[data-state="invalid"] .ff-control {
+  animation: ff-nudge 0.36s var(--fx-ease);
+}
+@keyframes ff-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  85% {
+    transform: translateX(-1px);
+  }
+}
+.ff-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding-top: 0.45rem;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-error);
+}
+.ff-msg svg {
+  flex: none;
+  margin-top: 0.14rem;
+}
+
+/* Alert box (send error, auth error / success) — icon + text; the colour is
+   never the only signal. */
+.ff-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid color-mix(in oklch, var(--color-error) 50%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--color-error) 9%, transparent);
+  color: var(--color-fg);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.ff-alert > svg {
+  flex: none;
+  margin-top: 0.18rem;
+  color: var(--color-error);
+}
+.ff-alert[data-kind="success"] {
+  border-color: var(--fx-accent-line);
+  background: var(--fx-accent-soft);
+}
+.ff-alert[data-kind="success"] > svg {
+  color: var(--color-accent-tone);
+}
+
+/* Password visibility toggle — the eye is struck through by a line that draws
+   across it, instead of two icons swapping. */
+.ff-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-fg-dim);
+  transition: color 0.25s var(--fx-ease);
+}
+.ff-eye:hover,
+.ff-eye[data-on] {
+  color: var(--color-fg);
+}
+.ff-eye:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-accent-tone);
+}
+.ff-eye-slash {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.38s var(--fx-ease);
+}
+.ff-eye-pupil {
+  transform-origin: 12px 12px;
+  transition:
+    transform 0.3s var(--fx-ease),
+    opacity 0.3s var(--fx-ease);
+}
+.ff-eye[data-on] .ff-eye-slash {
+  stroke-dashoffset: 0;
+}
+.ff-eye[data-on] .ff-eye-pupil {
+  transform: scale(0.55);
+  opacity: 0.6;
+}
+
+/* Password strength — four segments that fill; a hint, not a gate. */
+.ff-strength {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.ff-strength > span {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+  overflow: hidden;
+}
+.ff-strength > span::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--color-accent-tone);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s var(--fx-ease);
+}
+.ff-strength > span[data-on]::after {
+  transform: scaleX(1);
+}
+.ff-strength > span:nth-child(2)::after {
+  transition-delay: 0.05s;
+}
+.ff-strength > span:nth-child(3)::after {
+  transition-delay: 0.1s;
+}
+.ff-strength > span:nth-child(4)::after {
+  transition-delay: 0.15s;
+}
+
+/* ── 2. Option cards + chips ────────────────────────────────────────────────
+   The marker is a ring; when the option is chosen the ring fills with the
+   accent and a check draws inside it. The card itself never moves. */
+.fo-mark {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-hover);
+  color: var(--color-accent-fg);
+  transition:
+    border-color 0.3s var(--fx-ease),
+    background-color 0.3s var(--fx-ease);
+}
+.fo-mark[data-shape="square"] {
+  border-radius: 4px;
+}
+.fo-mark svg {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+.fo-mark path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.15s var(--fx-ease);
+}
+[data-selected="true"] > .fo-mark,
+[aria-pressed="true"] > .fo-mark {
+  border-color: var(--color-accent-tone);
+  background: var(--color-accent-tone);
+}
+[data-selected="true"] > .fo-mark path,
+[aria-pressed="true"] > .fo-mark path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.42s var(--fx-ease) 0.06s;
+}
+/* Keyboard focus lands on the hidden radio — show it on the marker and cell. */
+.fo-cell:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--color-accent-tone);
+}
+.fo-cell:has(input:focus-visible) > .fo-mark {
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-tone) 28%, transparent);
+}
+
+/* Border colours for the option surfaces. They are set here (not with
+   `border-*` utilities) because the global `* { border-color }` reset in
+   globals.css is unlayered and therefore wins over every colour utility. */
+.fo-grid,
+.fo-grid > .fo-cell {
+  border-color: var(--color-border-cell);
+  transition: border-color 0.3s var(--fx-ease);
+}
+.fo-grid[data-error],
+.fo-grid[data-error] > .fo-cell {
+  border-color: var(--color-error);
+}
+.fo-card {
+  border-color: var(--color-border-strong);
+  transition:
+    border-color 0.3s var(--fx-ease),
+    background-color 0.3s var(--fx-ease);
+}
+.fo-card:hover {
+  border-color: var(--color-border-hover);
+}
+.fo-card[data-selected="true"] {
+  border-color: var(--fx-accent-line);
+}
+.fo-card:focus-visible {
+  outline: none;
+  border-color: var(--color-accent-tone);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-tone) 18%, transparent);
+}
+/* Numbered marker of a short step list; [data-on] = the next step. */
+.fo-step {
+  border-color: var(--color-border-hover);
+  color: var(--color-fg-dim);
+}
+.fo-step[data-on] {
+  border-color: var(--color-accent-tone);
+  color: var(--color-accent-tone);
+}
+/* Small free-standing input (e.g. "add your own tag"). */
+.ff-mini {
+  border-color: var(--color-border-strong);
+}
+.ff-mini:hover:not(:focus) {
+  border-color: var(--color-border-hover);
+}
+
+/* Chip (multi-select tag) — same marker, squared, so "several can be chosen"
+   reads differently from the single-choice ring. */
+.fo-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 0.95rem 0 0.8rem;
+  border: 1px solid var(--color-border-strong);
+  @apply rounded-btn;
+  font-size: 13px;
+  color: var(--color-fg-muted);
+  transition:
+    border-color 0.3s var(--fx-ease),
+    background-color 0.3s var(--fx-ease),
+    color 0.3s var(--fx-ease);
+}
+.fo-chip > .fo-mark {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.fo-chip:hover {
+  border-color: var(--color-border-hover);
+  color: var(--color-fg);
+}
+.fo-chip:focus-visible {
+  outline: none;
+  border-color: var(--color-accent-tone);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-tone) 18%, transparent);
+}
+.fo-chip[aria-pressed="true"] {
+  border-color: var(--fx-accent-line);
+  background: var(--fx-accent-soft);
+  color: var(--color-fg);
+}
+
+/* ── 3. Progress rail ───────────────────────────────────────────────────────
+   One segment per step. Finished steps are full, the current one fills with
+   how much of that step is answered (--f, 0..1), later ones are empty. */
+.fp-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.fp-seg {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+  overflow: hidden;
+}
+.fp-seg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent-tone);
+  transform: scaleX(var(--f, 0));
+  transform-origin: left center;
+  transition: transform 0.7s var(--fx-ease);
+}
+.fp-seg[data-state="done"]::after {
+  opacity: 0.7;
+}
+.fp-seg[data-state="current"] {
+  box-shadow: 0 0 10px 0 color-mix(in oklch, var(--color-accent-tone) 22%, transparent);
+}
+/* Rolling digit — the old number leaves in the direction of travel. */
+.fp-tick {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 4. Submit button — progress and success live inside the button ─────── */
+.fs-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fs-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 60% 0 0;
+  background: currentColor;
+  animation: fs-sweep 1.15s var(--fx-ease-soft) infinite;
+}
+@keyframes fs-sweep {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+/* While it is working (or has just succeeded) the button is not "greyed out":
+   it stays at full strength and shows its state inside. */
+.fs-submit[data-state="busy"],
+.fs-submit[data-state="done"] {
+  opacity: 1;
+  cursor: progress;
+}
+.fs-submit[data-state="done"] {
+  cursor: default;
+}
+/* The button keeps its width while its label swaps. */
+.fs-label {
+  position: relative;
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+.fs-label > * {
+  grid-area: 1 / 1;
+}
+
+/* ── 5. Review / summary rows ───────────────────────────────────────────────
+   An empty row is a hairline; when the answer exists the line gives way to
+   the value and a small check draws. */
+.fr-line {
+  height: 1px;
+  background: var(--color-border-strong);
+  transform-origin: left center;
+}
+.fr-check {
+  color: var(--color-accent-tone);
+}
+.fr-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.2s var(--fx-ease);
+}
+[data-ready="true"] > .fr-check path,
+.fr-check[data-ready="true"] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.5s var(--fx-ease) 0.1s;
+}
+
+/* ── 6. Auth ────────────────────────────────────────────────────────────── */
+/* A feed row that has just arrived carries an accent bar that fades out. */
+.fa-row-new::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-accent-tone);
+  transform-origin: center top;
+  animation: fa-arrive 2.2s var(--fx-ease) both;
+}
+@keyframes fa-arrive {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  22% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+/* Honest timer: fills over exactly the time the redirect takes (--fa-dur). */
+.fa-countdown {
+  height: 2px;
+  background: var(--color-border-strong);
+  overflow: hidden;
+}
+.fa-countdown::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--color-accent-tone);
+  transform-origin: left center;
+  animation: fa-fill var(--fa-dur, 1400ms) linear both;
+}
+@keyframes fa-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ── 7. Reduced motion ──────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .ff-label,
+  .ff-rule,
+  .ff-check,
+  .ff-check path,
+  .ff-eye-slash,
+  .ff-eye-pupil,
+  .ff-strength > span::after,
+  .fo-mark,
+  .fo-mark path,
+  .fo-chip,
+  .fp-seg::after,
+  .fr-check path,
+  .ff-input::placeholder {
+    transition: none !important;
+  }
+  .ff[data-state="invalid"] .ff-control,
+  .fa-row-new::before {
+    animation: none !important;
+  }
+  .fa-row-new::before {
+    opacity: 0;
+  }
+  .fs-bar::after {
+    animation: none !important;
+    inset: 0;
+    opacity: 0.5;
+  }
+  .fa-countdown::after {
+    animation: none !important;
+  }
+}
